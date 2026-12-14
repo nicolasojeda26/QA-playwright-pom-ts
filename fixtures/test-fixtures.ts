@@ -1,33 +1,33 @@
 import { test as base } from '@playwright/test';
-import { CartPage } from '../pages/cart.page';
-import { ContactPage } from '../pages/contact.page';
-import { HomePage } from '../pages/home.page';
+import { AlertsPage } from '../pages/alerts.page';
+import { DynamicControlsPage } from '../pages/dynamic-controls.page';
+import { FormControlsPage } from '../pages/form-controls.page';
 import { LoginPage } from '../pages/login.page';
-import { ProductDetailPage } from '../pages/product-detail.page';
+import { TodoMvcPage } from '../pages/todomvc.page';
 
 export interface AppFixtures {
-  homePage: HomePage;
-  productDetailPage: ProductDetailPage;
-  cartPage: CartPage;
-  contactPage: ContactPage;
+  todoMvcPage: TodoMvcPage;
   loginPage: LoginPage;
+  dynamicControlsPage: DynamicControlsPage;
+  formControlsPage: FormControlsPage;
+  alertsPage: AlertsPage;
 }
 
 export const test = base.extend<AppFixtures>({
-  homePage: async ({ page }, use) => {
-    await use(new HomePage(page));
-  },
-  productDetailPage: async ({ page }, use) => {
-    await use(new ProductDetailPage(page));
-  },
-  cartPage: async ({ page }, use) => {
-    await use(new CartPage(page));
-  },
-  contactPage: async ({ page }, use) => {
-    await use(new ContactPage(page));
+  todoMvcPage: async ({ page }, use) => {
+    await use(new TodoMvcPage(page));
   },
   loginPage: async ({ page }, use) => {
     await use(new LoginPage(page));
+  },
+  dynamicControlsPage: async ({ page }, use) => {
+    await use(new DynamicControlsPage(page));
+  },
+  formControlsPage: async ({ page }, use) => {
+    await use(new FormControlsPage(page));
+  },
+  alertsPage: async ({ page }, use) => {
+    await use(new AlertsPage(page));
   },
 });
 

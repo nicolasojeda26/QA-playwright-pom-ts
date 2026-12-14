@@ -1,40 +1,48 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { APP_URLS } from '../utils/test-data';
 import { BasePage } from './base.page';
 
 export class LoginPage extends BasePage {
-  readonly emailInput: Locator;
+  readonly usernameInput: Locator;
   readonly passwordInput: Locator;
-  readonly loginSubmitButton: Locator;
-  readonly emailError: Locator;
-  readonly passwordError: Locator;
-  readonly loginError: Locator;
-  readonly registerLink: Locator;
-  readonly forgotPasswordLink: Locator;
+  readonly loginButton: Locator;
+  readonly logoutLink: Locator;
+  readonly flashBanner: Locator;
+  readonly secureAreaHeading: Locator;
 
   constructor(page: Page) {
     super(page);
-    this.emailInput = page.getByTestId('email');
-    this.passwordInput = page.getByTestId('password');
-    this.loginSubmitButton = page.getByTestId('login-submit');
-    this.emailError = page.getByTestId('email-error');
-    this.passwordError = page.getByTestId('password-error');
-    this.loginError = page.getByTestId('login-error');
-    this.registerLink = page.getByTestId('register-link');
-    this.forgotPasswordLink = page.getByTestId('forgot-password-link');
+    this.usernameInput = page.getByLabel('Username');
+    this.passwordInput = page.getByLabel('Password');
+    this.loginButton = page.getByRole('button', { name: /login/i });
+    this.logoutLink = page.getByRole('link', { name: /logout/i });
+    this.flashBanner = page.locator('#flash');
+    this.secureAreaHeading = page.getByRole('heading', {
+      name: 'Secure Area',
+      exact: true,
+    });
   }
 
   async open(): Promise<void> {
-    await this.goto('/auth/login');
-    await expect(this.loginSubmitButton).toBeVisible();
+    await this.page.goto(`${APP_URLS.theInternet}/login`, {
+      waitUntil: 'load',
+    });
+    await expect(this.loginButton).toBeVisible();
   }
 
-  async submitEmpty(): Promise<void> {
-    await this.loginSubmitButton.click();
-  }
-
-  async login(email: string, password: string): Promise<void> {
-    await this.emailInput.fill(email);
+  async login(username: string, password: string): Promise<void> {
+    await this.usernameInput.fill(username);
     await this.passwordInput.fill(password);
-    await this.loginSubmitButton.click();
+    await Promise.all([
+      this.page.waitForLoadState('load'),
+      this.loginButton.click(),
+    ]);
+  }
+
+  async logout(): Promise<void> {
+    await Promise.all([
+      this.page.waitForLoadState('load'),
+      this.logoutLink.click(),
+    ]);
   }
 }

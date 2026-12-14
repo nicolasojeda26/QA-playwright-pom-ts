@@ -2,17 +2,17 @@
 
 [![Playwright E2E CI](https://github.com/nicolasojeda26/QA-playwright-pom-ts/actions/workflows/playwright.yml/badge.svg?branch=main)](https://github.com/nicolasojeda26/QA-playwright-pom-ts/actions/workflows/playwright.yml)
 
-Suite de automatización **End-to-End (E2E)** diseñada con **Playwright + TypeScript (strict) + Page Object Model (POM) + Custom Fixtures**, ejecutada en **Chromium y Firefox** sobre el e-commerce real [Practice Software Testing — Toolshop v5.0](https://practicesoftwaretesting.com), con documentación QA completa y pipeline de integración continua en **GitHub Actions**.
+Suite de automatización **End-to-End (E2E)** construida con **Playwright + TypeScript (strict) + Page Object Model (POM) + Custom Fixtures**, ejecutada en **Chromium y Firefox** sobre [Playwright TodoMVC](https://demo.playwright.dev/todomvc/) y [The Internet](https://the-internet.herokuapp.com), con documentación QA nativa en español y pipeline **GitHub Actions CI**.
 
 ---
 
 ## Resumen Ejecutivo (Revisión en 2 minutos)
 
-- **Aplicación bajo prueba (AUT):** `https://practicesoftwaretesting.com` (Toolshop v5.0 — catálogo, carrito, autenticación, contacto e i18n).
-- **Cobertura automatizada:** **15 casos E2E** (`5 @smoke` + `10 @regression`) ejecutados en **Chromium y Firefox** (**30 ejecuciones en verde**).
-- **Arquitectura escalable:** Page Object Model con herencia (`BasePage`), inyección de dependencias vía `base.extend` (`fixtures/test-fixtures.ts`) y locators resilientes (`getByTestId` configurado con `data-test`, `getByRole`, `getByLabel`).
-- **Sincronización determinista:** cero `waitForTimeout`; espera explícita a respuestas HTTP reales de `api.practicesoftwaretesting.com` y aserciones auto-reintentables.
-- **Documentación QA real:** plan de pruebas, matriz CSV ejecutada y reporte de defecto real de accesibilidad (`BUG-E2E-001`) con captura generada por Playwright.
+- **Targets verificados sin bloqueos en CI:** `https://demo.playwright.dev/todomvc/` + `https://the-internet.herokuapp.com` *(seleccionados tras comprobar que `practicesoftwaretesting.com` dispara verificación anti-bot de Cloudflare en runners headless de CI)*.
+- **Cobertura automatizada:** **15 casos E2E** (`5 @smoke` + `10 @regression`) ejecutados en **Chromium y Firefox** (**30 ejecuciones en verde**, ~35s).
+- **Arquitectura profesional:** Page Object Model con herencia (`BasePage`), inyección de dependencias vía `base.extend` (`fixtures/test-fixtures.ts`) y locators resilientes (`getByRole`, `getByLabel`, `getByPlaceholder`, `getByTestId`).
+- **Cero flakiness:** sin `waitForTimeout`; aserciones auto-reintentables de Playwright, sincronización explícita de controles asíncronos y manejo nativo de eventos `dialog`.
+- **Documentación QA completa:** plan de pruebas, matriz CSV ejecutada y reporte de defecto real de accesibilidad/UX (`BUG-E2E-001`) con captura generada por Playwright.
 
 ---
 
@@ -20,21 +20,21 @@ Suite de automatización **End-to-End (E2E)** diseñada con **Playwright + TypeS
 
 ```mermaid
 flowchart TD
-    CI["GitHub Actions CI (.github/workflows/playwright.yml)"] --> CFG["playwright.config.ts (Chromium + Firefox, data-test, trace & screenshots)"]
+    CI["GitHub Actions CI (.github/workflows/playwright.yml)"] --> CFG["playwright.config.ts (Chromium + Firefox, trace & screenshots)"]
     CFG --> TESTS["tests/*.spec.ts (15 casos @smoke y @regression)"]
     TESTS --> FIX["fixtures/test-fixtures.ts (base.extend -> Inyección de POMs)"]
     TESTS --> DATA["utils/test-data.ts (Datos tipados)"]
-    FIX --> BASE["pages/base.page.ts (Navegación, Carrito, Idioma, Mobile)"]
-    BASE --> HOME["pages/home.page.ts"]
-    BASE --> PROD["pages/product-detail.page.ts"]
-    BASE --> CART["pages/cart.page.ts"]
-    BASE --> CONTACT["pages/contact.page.ts"]
+    FIX --> BASE["pages/base.page.ts (Navegación y métricas responsive)"]
+    BASE --> TODO["pages/todomvc.page.ts"]
     BASE --> LOGIN["pages/login.page.ts"]
-    HOME --> AUT["Toolshop v5.0 (practicesoftwaretesting.com)"]
-    PROD --> AUT
-    CART --> AUT
-    CONTACT --> AUT
-    LOGIN --> AUT
+    BASE --> DYN["pages/dynamic-controls.page.ts"]
+    BASE --> FORM["pages/form-controls.page.ts"]
+    BASE --> ALERT["pages/alerts.page.ts"]
+    TODO --> AUT1["demo.playwright.dev/todomvc"]
+    LOGIN --> AUT2["the-internet.herokuapp.com"]
+    DYN --> AUT2
+    FORM --> AUT2
+    ALERT --> AUT2
 ```
 
 ### Estructura de carpetas
@@ -42,34 +42,33 @@ flowchart TD
 ```text
 QA-playwright-pom-ts/
 ├── .github/workflows/
-│   └── playwright.yml          # CI: npm ci, Chromium + Firefox, typecheck, tests y artifact HTML
+│   └── playwright.yml            # CI: npm ci, Chromium + Firefox, typecheck, tests y artifact HTML
 ├── docs/
-│   ├── test-plan-e2e.md        # Plan de pruebas E2E en español
-│   ├── casos-de-prueba-e2e.csv # Matriz de 15 casos con resultados reales en Chromium y Firefox
+│   ├── test-plan-e2e.md          # Plan de pruebas E2E en español y criterio de selección de targets
+│   ├── casos-de-prueba-e2e.csv   # Matriz de 15 casos ejecutados en Chromium y Firefox
 │   └── bugs/
-│       ├── BUG-E2E-001.md      # Defecto real de accesibilidad (WCAG 2.1 Nivel A) en /checkout
+│       ├── BUG-E2E-001.md        # Defecto real de accesibilidad/UX (WCAG 2.1 Nivel A)
 │       └── assets/
-│           └── BUG-E2E-001-cart-remove-a11y.png
+│           └── BUG-E2E-001-checkboxes-a11y.png
 ├── fixtures/
-│   └── test-fixtures.ts        # Custom fixtures extendiendo @playwright/test
+│   └── test-fixtures.ts          # Custom fixtures extendiendo @playwright/test
 ├── pages/
-│   ├── base.page.ts            # Navegación compartida y controles globales
-│   ├── home.page.ts            # Catálogo, búsqueda, filtros, ordenamiento y paginación
-│   ├── product-detail.page.ts  # Ficha de producto, cantidad, stock y alta al carrito
-│   ├── cart.page.ts            # Carrito (/checkout), recálculo, persistencia y eliminación
-│   ├── contact.page.ts         # Formulario de contacto y validaciones
-│   └── login.page.ts           # Autenticación y mensajes de error
+│   ├── base.page.ts              # Navegación común y utilidades de layout responsive
+│   ├── todomvc.page.ts           # CRUD de tareas, edición inline, filtros y persistencia
+│   ├── login.page.ts             # Autenticación (/login y /secure)
+│   ├── dynamic-controls.page.ts  # Controles dinámicos asíncronos (/dynamic_controls)
+│   ├── form-controls.page.ts     # Dropdown, Checkboxes y Add/Remove Elements
+│   └── alerts.page.ts            # JS Alert, JS Confirm y JS Prompt
 ├── tests/
-│   ├── catalog.spec.ts         # TC-E2E-001 a TC-E2E-005
-│   ├── product-and-cart.spec.ts# TC-E2E-006 a TC-E2E-009
-│   ├── contact.spec.ts         # TC-E2E-010 a TC-E2E-011
-│   ├── auth.spec.ts            # TC-E2E-012 a TC-E2E-013
-│   └── responsive-i18n.spec.ts # TC-E2E-014 a TC-E2E-015
+│   ├── todomvc.spec.ts           # TC-E2E-001 a TC-E2E-007
+│   ├── auth.spec.ts              # TC-E2E-008 a TC-E2E-010
+│   ├── dynamic-and-controls.spec.ts # TC-E2E-011 a TC-E2E-013
+│   └── dialogs.spec.ts           # TC-E2E-014 a TC-E2E-015
 ├── utils/
-│   └── test-data.ts            # Datos de prueba centralizados y tipados
-├── playwright.config.ts        # Configuración cross-browser, retries, trace y reportes
-├── tsconfig.json               # TypeScript en modo strict
-└── package.json                # Scripts de ejecución y validación
+│   └── test-data.ts              # URLs, credenciales y datos de prueba tipados
+├── playwright.config.ts          # Configuración cross-browser, retries, trace y reportes
+├── tsconfig.json                 # TypeScript en modo strict
+└── package.json                  # Scripts de ejecución y validación
 ```
 
 ---
@@ -78,21 +77,21 @@ QA-playwright-pom-ts/
 
 | ID | Módulo | Tag | Escenario Validado | Chromium | Firefox |
 | --- | --- | --- | --- | :---: | :---: |
-| `TC-E2E-001` | Catálogo | `@smoke` | Carga inicial del catálogo con productos, nombres y precios válidos | Passed | Passed |
-| `TC-E2E-002` | Catálogo | `@smoke` | Búsqueda de producto existente (`Hammer`) y limpieza con Reset | Passed | Passed |
-| `TC-E2E-003` | Catálogo | `@regression` | Búsqueda sin coincidencias muestra mensaje de estado vacío | Passed | Passed |
-| `TC-E2E-004` | Catálogo | `@regression` | Filtrado por categoría (`Hammer`) + ordenamiento ascendente por precio | Passed | Passed |
-| `TC-E2E-005` | Catálogo | `@regression` | Paginación a página 2 actualiza listado y estado activo | Passed | Passed |
-| `TC-E2E-006` | Carrito | `@smoke` | Detalle de producto y agregado de múltiples unidades (toast + badge) | Passed | Passed |
-| `TC-E2E-007` | Producto | `@regression` | Producto sin stock (`Long Nose Pliers`) deshabilita `Add to cart` | Passed | Passed |
-| `TC-E2E-008` | Carrito | `@regression` | Cambio de cantidad en carrito recalcula total y persiste tras `reload()` | Passed | Passed |
-| `TC-E2E-009` | Carrito | `@regression` | Eliminación de ítem desde el carrito muestra estado vacío | Passed | Passed |
-| `TC-E2E-010` | Contacto | `@regression` | Validación negativa de campos obligatorios y mínimo de 50 caracteres | Passed | Passed |
-| `TC-E2E-011` | Contacto | `@smoke` | Envío exitoso del formulario de contacto con confirmación 200 OK | Passed | Passed |
-| `TC-E2E-012` | Login | `@regression` | Validación de campos obligatorios en envío vacío de Login | Passed | Passed |
-| `TC-E2E-013` | Login | `@smoke` | Rechazo de credenciales inválidas con mensaje descriptivo | Passed | Passed |
-| `TC-E2E-014` | Responsive | `@regression` | Viewport mobile (`375x812`) sin overflow horizontal, menú hamburguesa y filtros | Passed | Passed |
-| `TC-E2E-015` | i18n | `@regression` | Cambio de idioma (`EN` → `ES`) actualiza etiquetas de navegación | Passed | Passed |
+| `TC-E2E-001` | TodoMVC | `@smoke` | Alta de múltiples tareas, renderizado exacto y contador (`3 items left`) | Passed | Passed |
+| `TC-E2E-002` | TodoMVC | `@regression` | Validación negativa: entradas vacías o solo espacios no crean tareas | Passed | Passed |
+| `TC-E2E-003` | TodoMVC | `@smoke` | Completado individual y masivo (`Mark all as complete`) | Passed | Passed |
+| `TC-E2E-004` | TodoMVC | `@regression` | Edición inline con doble clic y cancelación con tecla `Escape` | Passed | Passed |
+| `TC-E2E-005` | TodoMVC | `@regression` | Filtros (`All`, `Active`, `Completed`) y limpieza con `Clear completed` | Passed | Passed |
+| `TC-E2E-006` | TodoMVC | `@regression` | Persistencia de tareas y estados en `localStorage` tras `page.reload()` | Passed | Passed |
+| `TC-E2E-007` | Responsive | `@regression` | Viewport mobile (`375x812`) sin overflow horizontal y operación completa | Passed | Passed |
+| `TC-E2E-008` | Login | `@smoke` | Login válido hacia `/secure` y cierre de sesión (`Logout`) | Passed | Passed |
+| `TC-E2E-009` | Login | `@regression` | Validación negativa: usuario inexistente (`Your username is invalid!`) | Passed | Passed |
+| `TC-E2E-010` | Login | `@regression` | Validación negativa: contraseña incorrecta (`Your password is invalid!`) | Passed | Passed |
+| `TC-E2E-011` | Dinámicos | `@smoke` | Remoción/re-agregado asíncrono de checkbox y habilitación de input | Passed | Passed |
+| `TC-E2E-012` | Formularios | `@regression` | Selección de opciones en `Dropdown` (`Option 1` y `Option 2`) | Passed | Passed |
+| `TC-E2E-013` | Formularios | `@regression` | Toggle de `Checkboxes` y alta/baja dinámica en `Add/Remove Elements` | Passed | Passed |
+| `TC-E2E-014` | Diálogos JS | `@smoke` | Manejo de `JS Alert` y `JS Confirm` (Aceptar y Cancelar) | Passed | Passed |
+| `TC-E2E-015` | Diálogos JS | `@regression` | Manejo de `JS Prompt` validando el texto ingresado en el resultado | Passed | Passed |
 
 ---
 
@@ -130,7 +129,7 @@ npx playwright install chromium firefox
 
 - **Plan de Pruebas E2E:** [docs/test-plan-e2e.md](./docs/test-plan-e2e.md)
 - **Casos de Prueba (CSV):** [docs/casos-de-prueba-e2e.csv](./docs/casos-de-prueba-e2e.csv)
-- **Defecto real documentado (`BUG-E2E-001`):** [docs/bugs/BUG-E2E-001.md](./docs/bugs/BUG-E2E-001.md) — Botón de eliminar producto en `/checkout` implementado como `<a>` sin `href`, `role="button"`, `aria-label` ni foco por teclado (WCAG 2.1 Nivel A).
+- **Defecto real documentado (`BUG-E2E-001`):** [docs/bugs/BUG-E2E-001.md](./docs/bugs/BUG-E2E-001.md) — Checkboxes sin `<label>`, `id` ni `aria-label` en `/checkboxes` (WCAG 2.1 SC 1.3.1 y SC 4.1.2).
 
 ---
 

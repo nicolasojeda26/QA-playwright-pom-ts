@@ -6,7 +6,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 2 : 4,
-  timeout: 45_000,
+  timeout: 30_000,
   expect: {
     timeout: 10_000,
   },
@@ -15,12 +15,11 @@ export default defineConfig({
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
   ],
   use: {
-    baseURL: 'https://practicesoftwaretesting.com',
-    testIdAttribute: 'data-test',
+    baseURL: 'https://demo.playwright.dev/todomvc/',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    actionTimeout: 15_000,
-    navigationTimeout: 30_000,
+    actionTimeout: 10_000,
+    navigationTimeout: 20_000,
   },
   projects: [
     {

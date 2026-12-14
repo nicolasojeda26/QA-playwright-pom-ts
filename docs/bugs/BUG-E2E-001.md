@@ -1,89 +1,80 @@
-# BUG-E2E-001 — Botón de eliminar producto en el carrito inaccesible por teclado y sin nombre accesible
+# BUG-E2E-001 — Checkboxes sin etiqueta semántica (`<label>`) ni nombre accesible en `/checkboxes`
 
 | Campo | Valor |
 | --- | --- |
 | **ID** | `BUG-E2E-001` |
 | **Reportado por** | Nicolás Ojeda (QA Tester Manual & QA Automation Jr) |
 | **Fecha de detección** | 2026-12-14 |
-| **Aplicación / Entorno** | Practice Software Testing — Toolshop v5.0 (`https://practicesoftwaretesting.com/checkout`) |
+| **Aplicación / Entorno** | The Internet (`https://the-internet.herokuapp.com/checkboxes`) |
 | **Navegadores verificados** | Chromium 160 (Playwright) y Firefox 162 (Playwright) |
-| **Tipo** | Accesibilidad (WCAG 2.1 Nivel A) / Semántica HTML / Testabilidad |
-| **Severidad** | Alta (impide completar la acción a usuarios de teclado y lectores de pantalla) |
-| **Prioridad** | Media-Alta |
-| **Estado** | Abierto (detectado en AUT externo; workaround documentado en `pages/cart.page.ts`) |
+| **Tipo** | Accesibilidad (WCAG 2.1 Nivel A) / Usabilidad (UX) / Testabilidad |
+| **Severidad** | Media-Alta (impide identificar los controles en lectores de pantalla y reduce el área clicable) |
+| **Prioridad** | Media |
+| **Estado** | Abierto (detectado en AUT externo; workaround documentado en `pages/form-controls.page.ts`) |
 
 ---
 
 ## Descripción
 
-En la tabla del carrito de compras (`/checkout`), el control visual de eliminación de ítems (botón rojo con ícono `X`) está implementado con una etiqueta `<a>` sin atributo `href`, sin `role="button"`, sin `aria-label`, sin texto interno y con su ícono `<svg>` marcado con `aria-hidden="true"`.
+En la vista `/checkboxes` de **The Internet**, ambos controles `<input type="checkbox">` se renderizan sin atributo `id`, sin `aria-label` y sin estar asociados a un elemento `<label>`. Los textos visibles `"checkbox 1"` y `"checkbox 2"` son nodos de texto plano sueltos dentro del `<form>`.
 
-Como consecuencia:
-1. **Inaccesible por teclado:** un elemento `<a>` sin `href` ni `tabindex` válido no puede recibir foco al navegar con `Tab` (incumple **WCAG 2.1 SC 2.1.1 — Teclado, Nivel A**).
-2. **Sin nombre ni rol accesible:** lectores de pantalla no pueden identificar qué elemento es ni qué producto eliminará (incumple **WCAG 2.1 SC 4.1.2 — Nombre, función, valor, Nivel A**).
-3. **Baja testabilidad E2E:** no expone un `data-test` ni un rol accesible `button`, obligando a depender de un selector de clase CSS (`tbody a.btn-danger`) en vez de `getByRole('button', { name: ... })` o `getByTestId(...)`.
+Consecuencias reales verificadas:
+1. **Incumplimiento de accesibilidad (WCAG 2.1 Nivel A):** los lectores de pantalla anuncian únicamente controles `"checkbox"` sin nombre accesible, incumpliendo **SC 1.3.1 (Información y relaciones)** y **SC 4.1.2 (Nombre, función, valor)**.
+2. **Mala experiencia de usuario (UX):** hacer clic sobre el texto `"checkbox 1"` o `"checkbox 2"` no alterna el estado del checkbox; el usuario está obligado a acertar únicamente sobre el recuadro pequeño del input.
+3. **Impacto en testabilidad E2E:** impide localizar los controles mediante `page.getByLabel('checkbox 1')`, forzando el uso de selección posicional (`getByRole('checkbox').nth(0)`).
 
 ---
 
 ## Pasos para reproducir
 
-1. Navegar a `https://practicesoftwaretesting.com`.
-2. Seleccionar el producto **Combination Pliers** y hacer clic en **Add to cart**.
-3. Abrir el carrito haciendo clic en el ícono del carrito (`/checkout`).
-4. Intentar desplazar el foco hacia el botón rojo `X` de eliminar producto usando la tecla `Tab`, o inspeccionar el nodo DOM en DevTools / Playwright.
+1. Navegar a `https://the-internet.herokuapp.com/checkboxes`.
+2. Hacer clic directamente sobre el texto `"checkbox 1"`.
+3. Inspeccionar el formulario `#checkboxes` en DevTools o mediante Playwright.
 
 ---
 
 ## Resultado actual
 
-El control se renderiza con el siguiente marcado real obtenido durante la auditoría:
+El marcado real de `#checkboxes` es:
 
 ```html
-<a class="btn btn-danger">
-  <fa-icon class="ng-fa-icon">
-    <svg aria-hidden="true" focusable="false" data-prefix="fas" data-icon="xmark" role="img">
-      ...
-    </svg>
-  </fa-icon>
-</a>
+<form id="checkboxes">
+  <input type="checkbox"> checkbox 1<br>
+  <input type="checkbox" checked=""> checkbox 2
+</form>
 ```
 
 Propiedades verificadas mediante Playwright:
-- `tagName`: `"A"`
-- `href`: `null`
-- `role`: `null`
-- `aria-label`: `null`
-- `title`: `null`
-- `innerText`: `""`
-- `data-test`: `null`
-- Foco por teclado (`document.activeElement === el` tras `.focus()`): **`false`**
+- Checkbox 0: `id: ""`, `aria-label: null`, `checked: false`
+- Checkbox 1: `id: ""`, `aria-label: null`, `checked: true`
+- Clic sobre el texto `"checkbox 1"`: no modifica el estado del input.
 
 ---
 
 ## Resultado esperado
 
-El control debería implementarse con un elemento `<button type="button">` semántico, accesible y testeable:
+Cada checkbox debería asociarse explícitamente con su etiqueta mediante `<label for="...">` (o envolviendo el `<input>` dentro de `<label>`):
 
 ```html
-<button
-  type="button"
-  class="btn btn-danger"
-  data-test="remove-item"
-  aria-label="Remove Combination Pliers from cart"
->
-  <fa-icon aria-hidden="true">...</fa-icon>
-</button>
+<form id="checkboxes">
+  <label for="checkbox-1">
+    <input id="checkbox-1" type="checkbox"> checkbox 1
+  </label><br>
+  <label for="checkbox-2">
+    <input id="checkbox-2" type="checkbox" checked> checkbox 2
+  </label>
+</form>
 ```
 
-De este modo:
-- Puede recibir foco mediante `Tab` y activarse con `Enter` o `Space`.
-- Los lectores de pantalla anuncian claramente el rol (`button`) y la acción contextual (`Remove Combination Pliers from cart`).
-- Los tests E2E pueden localizarlo con `page.getByRole('button', { name: /remove combination pliers/i })` o `page.getByTestId('remove-item')`.
+De esta forma:
+- Los lectores de pantalla anuncian `"checkbox 1"` y `"checkbox 2"` con su estado actual.
+- Hacer clic sobre el texto activa/desactiva el checkbox correspondiente.
+- En Playwright pueden localizarse de forma semántica con `page.getByLabel('checkbox 1')`.
 
 ---
 
 ## Evidencia visual
 
-Captura generada durante la ejecución automatizada en Playwright sobre `https://practicesoftwaretesting.com/checkout`:
+Captura generada durante la ejecución automatizada en Playwright sobre `https://the-internet.herokuapp.com/checkboxes`:
 
-![Evidencia BUG-E2E-001 — Botón eliminar del carrito sin accesibilidad ni foco](./assets/BUG-E2E-001-cart-remove-a11y.png)
+![Evidencia BUG-E2E-001 — Checkboxes sin label ni nombre accesible](./assets/BUG-E2E-001-checkboxes-a11y.png)

@@ -1,0 +1,22 @@
+{
+  "name": "qa-playwright-pom-ts",
+  "version": "1.0.0",
+  "description": "Suite E2E profesional en Playwright + TypeScript con Page Object Model (POM), fixtures personalizadas, ejecución cross-browser y CI en GitHub Actions.",
+  "private": true,
+  "author": "Nicolás Ojeda",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:regression": "playwright test --grep @regression",
+    "test:chromium": "playwright test --project=chromium",
+    "test:firefox": "playwright test --project=firefox",
+    "test:headed": "playwright test --headed",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  }
+}
